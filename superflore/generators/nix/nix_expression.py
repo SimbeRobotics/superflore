@@ -101,6 +101,7 @@ class NixLicense:
         'MPL-2.0-license': 'mpl20',
         'Mozilla-Public-License-2.0': 'mpl20',
         'PD': 'publicDomain',
+        'WTFPL': 'wtfpl',
         'Zlib': 'zlib',
         'Zlib-License': 'zlib',
         'apache-2.0': 'asl20',
