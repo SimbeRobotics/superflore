@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import argparse
 from functools import partial
 import os
 import sys
@@ -48,15 +49,14 @@ def main():
     )
     parser.add_argument(
         '--propagate-exec-depends',
-        choices=['y', 'n'],
-        default='y',
-        help='whether ROS exec_depends go in propagatedBuildInputs; they '
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help='put ROS exec_depends in propagatedBuildInputs (default); they '
              'are recorded in passthru.rosExecDepends either way',
     )
     args = parser.parse_args(sys.argv[1:])
     regenerate = partial(
-        regenerate_pkg,
-        propagate_exec_depends=(args.propagate_exec_depends == 'y'))
+        regenerate_pkg, propagate_exec_depends=args.propagate_exec_depends)
     pr_comment = args.pr_comment
     skip_keys = args.skip_keys or []
     selected_targets = None
