@@ -56,6 +56,7 @@ yocto_releases = {
     'walnascar': '5.2',
     'whinlatter': '5.3',
     'wrynose': '6.0',
+    'blacksail': '6.1',
 }
 
 
@@ -348,7 +349,7 @@ class yoctoRecipe(object):
         assignment = '{0} = "'.format(var)
         expression = '"\n'
         if container:
-            expression = ' \\' + cls.get_spacing_prefix()
+            expression = '\\' + cls.get_spacing_prefix()
             expression += cls.get_spacing_prefix().join(
                 [item + ' \\' for item in container]) + '\n"\n'
         return assignment + expression
@@ -407,11 +408,11 @@ class yoctoRecipe(object):
         else:
             ret += 'DESCRIPTION = "None"\n'
         # author
-        ret += 'AUTHOR = "' + self.maintainer + '"\n'
+        ret += 'AUTHOR = "' + self.maintainer.strip() + '"\n'
         if self.author:
-            ret += 'ROS_AUTHOR = "' + self.author + '"\n'
+            ret += 'ROS_AUTHOR = "' + self.author.strip() + '"\n'
         if self.homepage:
-            ret += 'HOMEPAGE = "' + self.homepage + '"\n'
+            ret += 'HOMEPAGE = "' + self.homepage.strip() + '"\n'
         # section
         ret += 'SECTION = "devel"\n'
         # license
@@ -422,11 +423,20 @@ class yoctoRecipe(object):
                 ret += '# Original license in package.xml:\n'
                 ret += '#         "' + self.license + '"\n'
         elif isinstance(self.license, list):
-            oe_lic = ' & '.join([get_license(lic) for lic in self.license])
-            if oe_lic != ' & '.join(self.license):
+            _concat = 'AND'
+            if self.release:
+                if Version(self._get_yocto_version(self.release)) < Version(
+                    yocto_releases['blacksail']
+                ):
+                    _concat = '&'
+            oe_lic = f' {_concat} '.join(
+                get_license(lic) for lic in self.license
+            )
+            if oe_lic != f' {_concat} '.join(self.license):
                 ret += '# Original license in package.xml, joined with '
-                ret += '"&" when multiple license tags were used:\n'
-                ret += '#         "' + ' & '.join(self.license) + '"\n'
+                ret += f'"{_concat}" when multiple license tags were used:\n'
+                ret += '#         "' + f' {_concat} '.join(self.license) + '"'
+                ret += '\n'
         ret += 'LICENSE = "' + oe_lic + '"\n'
         ret += 'LIC_FILES_CHKSUM = "file://package.xml;beginline='
         ret += str(self.license_line)
