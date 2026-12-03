@@ -92,46 +92,23 @@ class NixPackage:
 
         self.unresolved_dependencies = set()
 
-        def ros(deps):
-            return {d for d in deps if d in self._all_pkgs}
-
-        # A dependency needed both to build and to run is almost always one
-        # whose headers or CMake config are re-exported, even when the package
-        # forgot to say so with <depend> or <build_export_depend>.
-        export_deps = build_export_deps | buildtool_export_deps | \
-            (build_deps & exec_deps)
-
-        # Non-ROS dependencies are propagated as usual. ROS dependencies are
-        # not: propagating them would make every package wait on, and carry,
-        # the whole transitive ROS graph. Instead the exported and exec
-        # dependencies are recorded, and buildRosPackage gives each package
-        # its direct build dependencies plus their recursive runtime closure
-        # (as colcon does), while buildEnv follows both lists to assemble
-        # environments.
-        propagated_build_inputs = self._resolve_dependencies(
-            (export_deps | exec_deps) - ros(export_deps | exec_deps))
-        ros_build_export_depends = self._resolve_dependencies(
-            ros(export_deps))
-        # Kept complete even where it overlaps the exports, so that a runtime
-        # environment can follow exec dependencies alone and leave out
-        # build-only exports such as ament_cmake and rosidl generators.
-        ros_exec_depends = self._resolve_dependencies(ros(exec_deps))
-
         # buildtool_depends are added to buildInputs and nativeBuildInputs.
         # Some (such as CMake) have binaries that need to run at build time
         # (and therefore need to be in nativeBuildInputs. Others (such as
         # ament_cmake_*) need to be added to CMAKE_PREFIX_PATH and therefore
         # need to be in buildInputs. There is no easy way to distinguish these
         # two cases, so they are added to both, which generally works fine.
-        build_inputs = self._resolve_dependencies(build_deps | buildtool_deps)
+        build_inputs = set(self._resolve_dependencies(
+            build_deps | buildtool_deps))
+        propagated_build_inputs = self._resolve_dependencies(
+            exec_deps | build_export_deps | buildtool_export_deps)
         build_inputs -= propagated_build_inputs
 
         check_inputs = self._resolve_dependencies(test_deps)
         check_inputs -= build_inputs
 
         native_build_inputs = self._resolve_dependencies(
-            buildtool_deps |
-            (buildtool_export_deps - ros(buildtool_export_deps)))
+            buildtool_deps | buildtool_export_deps)
 
         self._derivation = NixExpression(
             name=normalized_name,
@@ -145,9 +122,7 @@ class NixPackage:
             build_inputs=build_inputs,
             propagated_build_inputs=propagated_build_inputs,
             check_inputs=check_inputs,
-            native_build_inputs=native_build_inputs,
-            ros_build_export_depends=ros_build_export_depends,
-            ros_exec_depends=ros_exec_depends)
+            native_build_inputs=native_build_inputs)
 
     def _resolve_dependencies(self, deps: Iterable[str]) -> Set[str]:
         return set(itertools.chain.from_iterable(
